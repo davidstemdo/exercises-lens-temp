@@ -1,0 +1,15 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: informe-diario
+  namespace: lens-lab
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: informe
+          image: busybox:1.36
+          command: ["sh", "-c"]
+          args: ["echo 'Inicio del informe'; sleep 3; echo 'Informe terminado correctamente'"]
+  backoffLimit: 1

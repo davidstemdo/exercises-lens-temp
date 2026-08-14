@@ -1,0 +1,27 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app-pending
+  namespace: lens-lab
+  annotations:
+    training.lens/purpose: fallo-intencionado
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: app-pending
+  template:
+    metadata:
+      labels:
+        app: app-pending
+    spec:
+      containers:
+        - name: reserva-imposible
+          image: nginx:1.27-alpine
+          resources:
+            requests:
+              cpu: "1000"
+              memory: 32Mi
+            limits:
+              cpu: "1000"
+              memory: 64Mi

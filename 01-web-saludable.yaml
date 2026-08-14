@@ -1,0 +1,67 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web-content
+  namespace: lens-lab
+data:
+  index.html: |
+    <!doctype html>
+    <html><body style="font-family:sans-serif">
+    <h1>Laboratorio Lens</h1><p>La aplicación funciona correctamente.</p>
+    </body></html>
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-saludable
+  namespace: lens-lab
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: web-saludable
+  template:
+    metadata:
+      labels:
+        app: web-saludable
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.27-alpine
+          ports:
+            - name: http
+              containerPort: 80
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          volumeMounts:
+            - name: content
+              mountPath: /usr/share/nginx/html/index.html
+              subPath: index.html
+      volumes:
+        - name: content
+          configMap:
+            name: web-content
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-saludable
+  namespace: lens-lab
+spec:
+  selector:
+    app: web-saludable
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

@@ -1,0 +1,153 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: lens-lab
+  labels:
+    training: lens
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: web-content
+  namespace: lens-lab
+data:
+  index.html: |
+    <!doctype html>
+    <html><body style="font-family:sans-serif">
+    <h1>Laboratorio Lens</h1><p>La aplicación funciona correctamente.</p>
+    </body></html>
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-saludable
+  namespace: lens-lab
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: web-saludable
+  template:
+    metadata:
+      labels:
+        app: web-saludable
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.27-alpine
+          ports:
+            - name: http
+              containerPort: 80
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          volumeMounts:
+            - name: content
+              mountPath: /usr/share/nginx/html/index.html
+              subPath: index.html
+      volumes:
+        - name: content
+          configMap:
+            name: web-content
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-saludable
+  namespace: lens-lab
+spec:
+  selector:
+    app: web-saludable
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app-crashloop
+  namespace: lens-lab
+  annotations:
+    training.lens/purpose: fallo-intencionado
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: app-crashloop
+  template:
+    metadata:
+      labels:
+        app: app-crashloop
+    spec:
+      containers:
+        - name: simulador
+          image: busybox:1.36
+          command: ["sh", "-c"]
+          args:
+            - |
+              echo "ERROR: no se puede conectar con database.lens-lab.svc";
+              echo "La salida con código 1 es intencionada para el ejercicio";
+              sleep 5;
+              exit 1
+          resources:
+            requests:
+              cpu: 5m
+              memory: 8Mi
+            limits:
+              cpu: 20m
+              memory: 16Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: app-pending
+  namespace: lens-lab
+  annotations:
+    training.lens/purpose: fallo-intencionado
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: app-pending
+  template:
+    metadata:
+      labels:
+        app: app-pending
+    spec:
+      containers:
+        - name: reserva-imposible
+          image: nginx:1.27-alpine
+          resources:
+            requests:
+              cpu: "1000"
+              memory: 32Mi
+            limits:
+              cpu: "1000"
+              memory: 64Mi
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: informe-diario
+  namespace: lens-lab
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: informe
+          image: busybox:1.36
+          command: ["sh", "-c"]
+          args: ["echo 'Inicio del informe'; sleep 3; echo 'Informe terminado correctamente'"]
+  backoffLimit: 1
